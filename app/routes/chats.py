@@ -117,6 +117,7 @@ async def send_message(chat_id: int, body: MessageIn):
             for m in session.exec(
                 select(Message).where(Message.chat_id == chat_id).order_by(Message.created_at)
             )
+            if m.content  # skip turns that ended with no text (e.g. hit the step limit)
         ]
         if chat.title == "New chat":
             chat.title = body.content[:60]
