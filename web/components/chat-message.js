@@ -48,7 +48,8 @@ export class ChatMessage extends HTMLElement {
         const block = el('<details><summary></summary><pre></pre></details>');
         block.querySelector('summary').textContent = `🔧 ${event.name}(${args})`;
         this.insertBefore(block, this.#answer);
-        this.#pendingTools.push(block);
+        if (event.result) block.querySelector('pre').textContent = event.result;
+        else this.#pendingTools.push(block);
         break;
       }
       case 'tool_result': {

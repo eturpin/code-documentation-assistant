@@ -45,16 +45,47 @@ button:disabled { opacity: 0.5; cursor: default; }
 .repo-list { margin-top: 3rem; text-align: left; }
 .repo-list h2 { font-size: 1rem; color: var(--muted); }
 .repo-item {
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; gap: 1rem; align-items: center;
   padding: 0.6rem 1rem; border: 1px solid var(--border);
   border-radius: 8px; margin-bottom: 0.5rem; background: var(--panel);
 }
-.repo-item .meta { color: var(--muted); font-size: 0.85rem; }
+.repo-item .name { color: var(--text); text-decoration: none; }
+.repo-item .name:hover { color: var(--accent); }
+.repo-item .meta { color: var(--muted); font-size: 0.85rem; flex: 1; text-align: right; }
+.repo-item .meta.error { color: #ff7b7b; }
+.repo-item .actions { display: flex; gap: 0.4rem; }
+.repo-item .actions button { padding: 0.35rem 0.7rem; }
 
-.chat { display: flex; flex-direction: column; height: calc(100vh - 4rem); }
-.chat header { display: flex; align-items: center; gap: 0.8rem; padding-bottom: 1rem; }
-.chat header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
-.messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
+.chat {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 1.2rem;
+  height: calc(100vh - 4rem);
+}
+.chat header {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 0.8rem; padding-bottom: 1rem;
+}
+.chat header h1 { font-size: 1.1rem; margin: 0; }
+.chat header .meta { color: var(--muted); font-size: 0.85rem; flex: 1; }
+
+.chat aside { grid-row: 2 / 4; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; }
+.new-chat { width: 100%; }
+.chat-item {
+  display: flex; align-items: center;
+  border: 1px solid transparent; border-radius: 8px;
+}
+.chat-item.active, .chat-item:hover { background: var(--panel); border-color: var(--border); }
+.chat-item a {
+  flex: 1; color: var(--muted); text-decoration: none; font-size: 0.85rem;
+  padding: 0.5rem 0.6rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.chat-item.active a { color: var(--text); }
+.chat-item button { border: none; background: none; color: var(--muted); padding: 0.3rem; visibility: hidden; }
+.chat-item:hover button { visibility: visible; }
+
+.messages { overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
 
 .msg { display: block; padding: 0.8rem 1rem; border-radius: 10px; max-width: 85%; }
 .msg.user { background: var(--accent); color: #fff; align-self: flex-end; white-space: pre-wrap; }

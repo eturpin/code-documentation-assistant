@@ -6,7 +6,7 @@ from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 from ..agent import build_agent
 from ..config import settings
@@ -61,8 +61,7 @@ def delete_chat(chat_id: int, session: Session = Depends(get_session)):
     chat = session.get(Chat, chat_id)
     if chat is None:
         raise HTTPException(404, "Chat not found")
-    for message in session.exec(select(Message).where(Message.chat_id == chat_id)):
-        session.delete(message)
+    session.exec(delete(Message).where(Message.chat_id == chat_id))
     session.delete(chat)
     session.commit()
     return {"ok": True}
@@ -147,7 +146,9 @@ async def send_message(chat_id: int, body: MessageIn):
                                         "args": call["args"],
                                     }
                                 )
-                                tool_events.append({"name": call["name"], "args": call["args"]})
+                                tool_events.append(
+                                    {"id": call["id"], "name": call["name"], "args": call["args"]}
+                                )
                         elif isinstance(msg, AIMessage):
                             answer = msg.text()
                         elif isinstance(msg, ToolMessage):
@@ -156,8 +157,9 @@ async def send_message(chat_id: int, body: MessageIn):
                                 {"type": "tool_result", "name": msg.name, "result": result[:1500]}
                             )
                             call = next(
-                                (t for t in reversed(tool_events) if t["name"] == msg.name), {}
+                                (t for t in tool_events if t.get("id") == msg.tool_call_id), {}
                             )
+                            call["result"] = result[:1500]
                             for ref in _refs_from_tool(msg.name, call.get("args", {}), result):
                                 key = (ref["path"], ref["start"], ref["end"])
                                 if key not in seen:
@@ -180,7 +182,15 @@ async def send_message(chat_id: int, body: MessageIn):
         events = []
         if thinking:
             events.append({"type": "thinking", "text": "".join(thinking)})
-        events.extend({"type": "tool_call", **t} for t in tool_events)
+        events.extend(
+            {
+                "type": "tool_call",
+                "name": t["name"],
+                "args": t["args"],
+                "result": t.get("result", ""),
+            }
+            for t in tool_events
+        )
         if refs:
             events.append({"type": "references", "items": refs})
         with Session(engine) as session:

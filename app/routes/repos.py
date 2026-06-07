@@ -1,13 +1,15 @@
 import asyncio
 import json
+import shutil
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 from sse_starlette.sse import EventSourceResponse
 
-from ..db import Repo, engine, get_session
-from ..ingest import ingest, refresh
+from ..db import Chat, Message, Repo, engine, get_session
+from ..ingest import ingest, refresh, repo_dir
+from ..vectorstore import store_for
 
 router = APIRouter(prefix="/api/repos")
 
@@ -71,6 +73,21 @@ def refresh_repo(repo_id: int, tasks: BackgroundTasks, session: Session = Depend
     session.refresh(repo)
     tasks.add_task(refresh, repo.id)
     return repo
+
+
+@router.delete("/{repo_id}")
+def delete_repo(repo_id: int, session: Session = Depends(get_session)):
+    repo = session.get(Repo, repo_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found")
+    chat_ids = select(Chat.id).where(Chat.repo_id == repo_id)
+    session.exec(delete(Message).where(Message.chat_id.in_(chat_ids)))
+    session.exec(delete(Chat).where(Chat.repo_id == repo_id))
+    store_for(repo_id).delete_collection()
+    shutil.rmtree(repo_dir(repo), ignore_errors=True)
+    session.delete(repo)
+    session.commit()
+    return {"ok": True}
 
 
 @router.get("/{repo_id}/events")
