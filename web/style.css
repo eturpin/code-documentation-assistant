@@ -10,11 +10,26 @@
 
 * { box-sizing: border-box; }
 
+/* Dark from the first paint so cross-document navigation never flashes white. */
+html { background: var(--bg); }
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
+}
+
+/* Cross-fade between pages (same-origin MPA navigation); no-op where unsupported. */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.18s; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }
 
 #app { max-width: 860px; margin: 0 auto; padding: 2rem 1rem; }
