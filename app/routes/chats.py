@@ -9,11 +9,15 @@ from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel
 from sqlmodel import Session, delete, select
+from starlette.concurrency import run_in_threadpool
 
 from ..agent import build_agent
 from ..config import settings
 from ..db import Chat, Message, Repo, engine, get_session
 from ..ingest import repo_dir
+from ..vectorstore import format_chunks, search
+
+SEED_K = 6
 
 router = APIRouter(prefix="/api/chats")
 log = logging.getLogger("app.chat")
@@ -120,7 +124,6 @@ async def send_message(chat_id: int, body: MessageIn):
         session.add(Message(chat_id=chat_id, role="user", content=body.content))
         session.commit()
 
-    history.append({"role": "user", "content": body.content})
     agent = build_agent(repo)
 
     async def generate():
@@ -128,9 +131,37 @@ async def send_message(chat_id: int, body: MessageIn):
         answer = ""
         usage = {"input_tokens": 0, "output_tokens": 0}
         start = time.monotonic()
+
+        def add_refs(name, args, result):
+            for ref in _refs_from_tool(name, args, result):
+                key = (ref["path"], ref["start"], ref["end"])
+                if key not in seen:
+                    seen.add(key)
+                    refs.append(ref)
+
+        # Seed the agent with semantic-search hits so RAG always contributes; the agent
+        # then verifies/expands with grep/read_file and can re-query semantic_search.
+        seed = await run_in_threadpool(search, repo.id, body.content, SEED_K)
+        question = body.content
+        if seed:
+            seed_text = format_chunks(seed)
+            seed_args = {"query": body.content}
+            yield _line({"type": "tool_call", "name": "semantic_search", "args": seed_args})
+            yield _line({"type": "tool_result", "name": "semantic_search", "result": seed_text[:1500]})
+            tool_events.append(
+                {"id": "seed", "name": "semantic_search", "args": seed_args, "result": seed_text[:1500]}
+            )
+            add_refs("semantic_search", seed_args, seed_text)
+            question = (
+                f"{body.content}\n\n[Semantic search already found these excerpts for this "
+                f"question — use them as starting points, then verify and expand with your "
+                f"tools]\n{seed_text}"
+            )
+        messages = [*history, {"role": "user", "content": question}]
+
         try:
             async for mode, payload in agent.astream(
-                {"messages": history},
+                {"messages": messages},
                 stream_mode=["messages", "updates"],
                 config={"recursion_limit": settings.agent_recursion_limit},
             ):
@@ -173,11 +204,7 @@ async def send_message(chat_id: int, body: MessageIn):
                                 (t for t in tool_events if t.get("id") == msg.tool_call_id), {}
                             )
                             call["result"] = result[:1500]
-                            for ref in _refs_from_tool(msg.name, call.get("args", {}), result):
-                                key = (ref["path"], ref["start"], ref["end"])
-                                if key not in seen:
-                                    seen.add(key)
-                                    refs.append(ref)
+                            add_refs(msg.name, call.get("args", {}), result)
         except GraphRecursionError:
             yield _line(
                 {

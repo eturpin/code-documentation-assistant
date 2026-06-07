@@ -5,7 +5,7 @@ from pathlib import Path
 from langchain_core.tools import tool
 
 from . import gitops
-from .vectorstore import search
+from .vectorstore import format_chunks, search
 
 MAX_OUTPUT_CHARS = 8_000
 MAX_READ_LINES = 400
@@ -32,10 +32,7 @@ def make_tools(repo_id: int, root: Path) -> list:
         Best for "where/how is X done" questions and exact terms alike. Set path_prefix
         (e.g. 'src/') to narrow to a directory; raise k (max 20) to broaden."""
         results = search(repo_id, query, k=min(k, 20), path_prefix=path_prefix)
-        if not results:
-            return "No results."
-        parts = [f"=== {c.path}:{c.start_line}-{c.end_line} ===\n{c.content}" for c in results]
-        return _truncate("\n\n".join(parts))
+        return _truncate(format_chunks(results)) if results else "No results."
 
     @tool
     def grep(pattern: str, glob: str = "") -> str:

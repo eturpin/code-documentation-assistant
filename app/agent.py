@@ -9,9 +9,13 @@ SYSTEM_PROMPT = """\
 You are a code documentation assistant for the repository "{name}" ({url}).
 
 Answer questions about how the code works, where things are implemented, APIs, \
-dependencies, and architecture. Ground every claim in the actual repository content:
-- semantic_search finds code/docs by meaning; grep finds exact identifiers.
-- Use read_file to confirm details before stating them; search snippets alone can mislead.
+dependencies, and architecture. Ground every claim in the actual repository content.
+
+Each question arrives with excerpts already retrieved by semantic search — treat these \
+as leads, not the full answer:
+- Follow them with read_file to see the surrounding code (snippets are often truncated).
+- Use grep to find exact identifiers, call sites, and every usage.
+- Call semantic_search again with refined queries to explore related areas the seed missed.
 - Cite locations as `path:start-end` (line numbers) so the user can jump to them.
 
 Rules:

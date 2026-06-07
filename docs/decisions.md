@@ -41,10 +41,11 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Baseline is hand-finished from autogenerate: adds `CREATE EXTENSION vector`, the generated `tsvector` column, and its GIN index (things autogenerate doesn't infer)
 - Why now: owning the schema (FK cascade, generated column, GIN index) is exactly what migrations are for; create_all can't express schema evolution
 
-## Retrieval: agentic RAG, not single-shot RAG
-- The agent decides how to look things up: `semantic_search` (vector, with path-prefix narrowing + k broadening), `grep` (ripgrep, exact identifiers), `read_file` (line-ranged), `list_files`
-- Why: code questions often need exact-match + structure traversal, which pure embedding search does poorly; the verify-with-read_file step grounds answers and kills hallucinated line numbers
-- Sub-agent explorers and a critic/grader considered → documented future work (over-engineering risk for take-home scope)
+## Retrieval: seeded retrieve-then-agent (RAG + agentic, complementary)
+- Every turn auto-runs hybrid `semantic_search` on the question and injects the top-6 hits as starting points (shown in the UI as a `semantic_search` call), THEN the agent verifies/expands with `grep`, `read_file`, `list_files` and can re-query `semantic_search`
+- Why both, for real: embeddings give *recall on intent* — they map a fuzzy question to code by meaning, finding entry points when the user's words aren't in the source (verified: "how does it prevent tampering?" — the word "tamper" isn't in the code — RAG found `signer.py`, then read_file expanded it). Agentic tools give *precision*: exact call sites (grep), full surrounding context and verification (read_file), structure (list_files). Each covers the other's blind spot
+- Pure-agentic alone underused embeddings (small models grep first); seeding guarantees RAG always contributes and is visible, and cuts agent loop iterations (faster, less context) by starting from good leads
+- Single agent, no sub-agents: seeding reduces exploration, so sub-agents aren't needed. Sub-agent explorers (parallel, context-isolated) and a critic/grader are documented future work for very large repos
 
 ## Agent loop: LangChain 1.x `create_agent` (LangGraph underneath)
 - Alternatives: hand-rolled ReAct loop (more control, more code), LlamaIndex

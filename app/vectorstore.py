@@ -44,6 +44,12 @@ def chunk_count(repo_id: int) -> int:
         return session.scalar(select(func.count()).where(Chunk.repo_id == repo_id))
 
 
+def format_chunks(chunks: list[Chunk]) -> str:
+    return "\n\n".join(
+        f"=== {c.path}:{c.start_line}-{c.end_line} ===\n{c.content}" for c in chunks
+    )
+
+
 def search(repo_id: int, query: str, k: int = 8, path_prefix: str = "") -> list[Chunk]:
     """Hybrid search: fuse vector similarity and full-text rankings via RRF."""
     qvec = embeddings().embed_query(query)
