@@ -25,6 +25,7 @@ export class ChatMessage extends HTMLElement {
       this.#answer.textContent = value;
     } else {
       this.#raw = value;
+      this.classList.add('done');
       this.#render();
       this.#highlight();
     }
@@ -81,6 +82,7 @@ export class ChatMessage extends HTMLElement {
   }
 
   finalize() {
+    this.classList.add('done');
     this.#render();
     this.#highlight();
   }
