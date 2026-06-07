@@ -2,31 +2,20 @@ import './components/chat-message.js';
 import { api, el, ndjson } from './common.js';
 import { refConfig } from './refs.js';
 
-const match = location.pathname.match(/^\/chat\/(\d+)(?:\/(\d+))?$/);
-const repoId = Number(match[1]);
-let chatId = match[2] ? Number(match[2]) : null;
-
-let repo;
-try {
-  repo = await api(`/repos/${repoId}`);
-} catch {
-  location.href = '/';
-  throw new Error('repo not found');
-}
+const boot = JSON.parse(document.getElementById('bootstrap').textContent);
+const repo = boot.repo;
+let chatId = boot.chatId;
 
 document.title = `${repo.name} — Code Docs Assistant`;
 document.querySelector('h1').textContent = repo.name;
 document.querySelector('header .meta').textContent =
   `${repo.chunk_count} chunks @ ${repo.head_sha.slice(0, 7)}`;
 document.querySelector('.new-chat').href = `/chat/${repo.id}`;
-
-const files = await api(`/repos/${repo.id}/files`).catch(() => []);
-Object.assign(refConfig, { repoUrl: repo.url, headSha: repo.head_sha, files: new Set(files) });
+Object.assign(refConfig, { repoUrl: repo.url, headSha: repo.head_sha, files: new Set(boot.files) });
 
 const messages = document.querySelector('.messages');
 const form = document.querySelector('.composer');
 const input = form.querySelector('textarea');
-
 let busy = false;
 
 function makeMessage(role) {
@@ -63,8 +52,7 @@ input.addEventListener('keydown', (e) => {
   }
 });
 
-async function renderChatList() {
-  const chats = await api(`/chats?repo_id=${repo.id}`);
+function renderChatList(chats) {
   const list = document.querySelector('.chat-list');
   list.replaceChildren();
   for (const chat of chats) {
@@ -79,14 +67,13 @@ async function renderChatList() {
     item.querySelector('button').addEventListener('click', async () => {
       await api(`/chats/${chat.id}`, { method: 'DELETE' });
       if (chat.id === chatId) location.href = `/chat/${repo.id}`;
-      else renderChatList();
+      else renderChatList(await api(`/chats?repo_id=${repo.id}`));
     });
     list.append(item);
   }
 }
 
-async function replayChat() {
-  const { messages: stored } = await api(`/chats/${chatId}`);
+function renderMessages(stored) {
   for (const m of stored) {
     const msg = makeMessage(m.role);
     messages.append(msg);
@@ -139,7 +126,7 @@ form.addEventListener('submit', async (e) => {
     userMsg.text = content;
     messages.scrollTop = messages.scrollHeight;
     await streamResponse(content);
-    renderChatList();
+    renderChatList(await api(`/chats?repo_id=${repo.id}`));
   } finally {
     busy = false;
     form.querySelector('button').disabled = false;
@@ -147,6 +134,6 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-renderChatList();
-if (chatId) replayChat();
+renderChatList(boot.chats);
+renderMessages(boot.messages);
 input.focus();

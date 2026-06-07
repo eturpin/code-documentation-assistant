@@ -1,5 +1,6 @@
 import { api, el, showError, watchIngest } from './common.js';
 
+const boot = JSON.parse(document.getElementById('bootstrap').textContent);
 const form = document.querySelector('.url-form');
 const status = document.querySelector('.status');
 
@@ -22,8 +23,11 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-async function renderRepoList() {
-  const repos = await api('/repos');
+async function refreshRepoList() {
+  renderRepoList(await api('/repos'));
+}
+
+function renderRepoList(repos) {
   const list = document.querySelector('.repo-list');
   if (!repos.length) {
     list.replaceChildren();
@@ -58,7 +62,7 @@ async function renderRepoList() {
     item.querySelector('.refresh').addEventListener('click', async () => {
       try {
         await api(`/repos/${repo.id}/refresh`, { method: 'POST' });
-        watchIngest(repo.id, meta, renderRepoList);
+        watchIngest(repo.id, meta, refreshRepoList);
       } catch (err) {
         showError(meta, err.message);
       }
@@ -66,10 +70,10 @@ async function renderRepoList() {
     item.querySelector('.delete').addEventListener('click', async () => {
       if (!confirm(`Remove ${repo.name} and all its chats?`)) return;
       await api(`/repos/${repo.id}`, { method: 'DELETE' });
-      renderRepoList();
+      refreshRepoList();
     });
     list.append(item);
   }
 }
 
-renderRepoList();
+renderRepoList(boot.repos);

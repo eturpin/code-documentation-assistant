@@ -3,12 +3,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .db import init_db
-from .routes import chats, repos
+from .routes import chats, pages, repos
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -34,13 +33,6 @@ if settings.dev:
         return response
 
 
+app.include_router(pages.router)  # "/" and "/chat/..." — before the static mount
 web_dir = Path(__file__).parent.parent / "web"
-
-
-@app.get("/chat/{repo_id}")
-@app.get("/chat/{repo_id}/{chat_id}")
-async def chat_page(repo_id: int, chat_id: int | None = None):
-    return FileResponse(web_dir / "chat.html")
-
-
-app.mount("/", StaticFiles(directory=web_dir, html=True))
+app.mount("/", StaticFiles(directory=web_dir))
