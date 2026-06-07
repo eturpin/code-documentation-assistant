@@ -19,9 +19,23 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Every chunk carries path, language, start_line, end_line → enables GitHub deep links (`#L10-L42`) and path-filtered retrieval
 - chunk_size 1500 / overlap 150 (chars): roughly a function-or-two per chunk
 
-## Planned: hybrid retrieval (committed, not yet built)
-- Combine pgvector cosine distance with Postgres full-text rank (tsvector + RRF or weighted sum) in one SQL query
-- Why: identifier-heavy queries (`get_signature`, `HMACAlgorithm`) score poorly on embeddings alone; BM25-style lexical match covers them; one-DB choice makes this a single query, not a second system
+## Hybrid retrieval (implemented)
+- `semantic_search` fuses two rankings in one SQL query: pgvector cosine distance + Postgres full-text (`ts_rank` over a generated `tsvector`), combined with Reciprocal Rank Fusion (RRF, k=60)
+- Why: identifier-heavy queries (`hmac.compare_digest`, `BadSignature`) score poorly on embeddings alone; lexical match covers them. Verified: for `hmac.compare_digest`, RRF promotes the actual call site to #1 over pure vector
+- RRF over score-weighting: no per-method score normalization needed (cosine distance and ts_rank aren't comparable scales); rank-only fusion is robust and parameter-light
+- One DB makes this a single CTE query, not a second search system to run/sync
+
+## Owning the chunk table (vs LangChain PGVector wrapper)
+- Started on `langchain_postgres.PGVector` (fast to stand up) but already needed raw SQL around it (delete-by-path, counts) — the abstraction leaked
+- For hybrid search you must write a custom fusion query regardless (PGVector's similarity_search can't do RRF+FTS), so PGVector was only providing table creation + inserts — both trivial to own
+- Now: a `Chunk` SQLModel table we own — `repo_id` FK with `ON DELETE CASCADE` (deleting a repo cleans its chunks automatically), `Vector(4096)` column, and a Postgres **generated** `tsvector` column (stays in sync with no trigger). One coherent data model, zero raw SQL, full referential integrity
+- Still use LangChain for embeddings, splitting, and the agent — only the vector-store wrapper was dropped
+- Trade-off: lost LangChain's swap-vector-DB interface; mitigated by our own thin `vectorstore` module (`add_chunks`/`search`/`delete_paths`) as the single swap point
+
+## Migrations: Alembic
+- Replaced `SQLModel.metadata.create_all` with Alembic (one baseline migration); app runs `alembic upgrade head` on startup so dev and container self-migrate
+- Baseline is hand-finished from autogenerate: adds `CREATE EXTENSION vector`, the generated `tsvector` column, and its GIN index (things autogenerate doesn't infer)
+- Why now: owning the schema (FK cascade, generated column, GIN index) is exactly what migrations are for; create_all can't express schema evolution
 
 ## Retrieval: agentic RAG, not single-shot RAG
 - The agent decides how to look things up: `semantic_search` (vector, with path-prefix narrowing + k broadening), `grep` (ripgrep, exact identifiers), `read_file` (line-ranged), `list_files`
@@ -62,5 +76,5 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Streaming UI: collapsible thinking + tool-call blocks, reference chips deep-linking to GitHub at the ingested commit SHA (links stay valid after force-pushes)
 
 ## Engineering standards followed / skipped
-- Followed: lockfile (uv), ruff lint+format, typed settings, small focused tests, containerized
-- Skipped deliberately: CI pipeline (solo take-home), migrations/Alembic (create_all is fine pre-prod), auth (single-user demo), HNSW index (scale doesn't warrant)
+- Followed: lockfile (uv), ruff lint+format, typed settings, Alembic migrations, small focused tests, containerized
+- Skipped deliberately: CI pipeline (solo take-home), auth (single-user demo), HNSW index (4096-dim > pgvector's 2000-dim index cap; brute-force scan is fine at repo scale)

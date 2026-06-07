@@ -8,7 +8,7 @@ from . import gitops
 from .chunking import chunk_file, is_indexable
 from .config import settings
 from .db import Repo, engine, utcnow
-from .vectorstore import chunk_count, delete_paths, store_for
+from .vectorstore import add_chunks, chunk_count, clear, delete_paths
 
 log = logging.getLogger("app.ingest")
 
@@ -52,10 +52,8 @@ def _ingest(session: Session, repo: Repo) -> None:
     paths = [p for p in gitops.ls_files(root) if is_indexable(p, root / p)]
     docs = _chunk_all(session, repo, root, paths)
 
-    store = store_for(repo.id)
-    store.delete_collection()
-    store = store_for(repo.id)
-    _embed(session, repo, store, docs)
+    clear(repo.id)
+    _embed(session, repo, docs)
 
     _update(
         session,
@@ -86,7 +84,7 @@ def _refresh(session: Session, repo: Repo) -> None:
 
     if to_drop:
         delete_paths(repo.id, sorted(to_drop))
-    _embed(session, repo, store_for(repo.id), docs)
+    _embed(session, repo, docs)
 
     all_files = [p for p in gitops.ls_files(root) if is_indexable(p, root / p)]
     _update(
@@ -112,10 +110,10 @@ def _chunk_all(session: Session, repo: Repo, root: Path, paths: list[str]) -> li
     return docs
 
 
-def _embed(session: Session, repo: Repo, store, docs: list) -> None:
+def _embed(session: Session, repo: Repo, docs: list) -> None:
     batch = settings.embed_batch_size
     for i in range(0, len(docs), batch):
-        store.add_documents(docs[i : i + batch])
+        add_chunks(repo.id, docs[i : i + batch])
         _update(session, repo, progress=f"Embedding chunks {min(i + batch, len(docs))}/{len(docs)}")
 
 

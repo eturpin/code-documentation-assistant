@@ -3,25 +3,28 @@
 Web app that ingests a GitHub repo and answers questions about it via an agentic RAG chat.
 
 ## Stack
-- FastAPI + SQLModel + Postgres/pgvector (one DB: app tables, vectors, everything). LangChain 1.x / LangGraph agent. Ollama models by default, switchable via `.env`.
+- FastAPI + SQLModel + Postgres/pgvector (one DB: app tables, vectors, everything). Alembic migrations. LangChain 1.x / LangGraph agent. Ollama models by default, switchable via `.env`.
 - Frontend: buildless vanilla-JS ES modules in `web/`, served by FastAPI. No node toolchain.
 - Tooling: `uv` (run things with `uv run …`), `ruff check && ruff format` before committing.
 
 ## Layout
 - `app/config.py` — all settings (pydantic-settings, `.env` overridable)
-- `app/db.py` — SQLModel tables: Repo, Chat, Message
+- `app/db.py` — SQLModel tables: Repo, Chat, Message, Chunk (owned vector table)
 - `app/gitops.py` — git subprocess wrappers (clone, pull, ls-files, diff)
 - `app/chunking.py` — language-aware splitting, line-number metadata
 - `app/ingest.py` — pipeline: clone → chunk → embed; full + incremental (`refresh`)
-- `app/vectorstore.py` — PGVector per repo (`repo-{id}` collection)
+- `app/vectorstore.py` — embed/insert + hybrid search (RRF of vector + full-text); single DB-swap point
 - `app/tools.py` — the agent's read-only tools; ALL repo access goes through `safe_path`
 - `app/agent.py` — system prompt + `create_agent`
 - `app/routes/` — repos (ingest + SSE progress), chats (NDJSON streaming)
+- `migrations/` — Alembic; app runs `upgrade head` on startup
 
 ## Dev loop
 - `docker compose up -d db`, then `uv run uvicorn app.main:app --reload --reload-dir app`
   (`--reload-dir` matters: watching cwd means clones landing in `data/` restart the
   server mid-ingest, killing background ingestion)
+- Schema changes: edit models in `db.py`, then `uv run alembic revision --autogenerate -m "..."`,
+  review the migration (autogenerate misses pgvector extension / generated columns / GIN indexes)
 - `uv run pytest` — keep the suite small; test real logic, not framework plumbing
 
 ## Conventions (do not drift)

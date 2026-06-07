@@ -9,7 +9,6 @@ from sse_starlette.sse import EventSourceResponse
 
 from ..db import Chat, Message, Repo, engine, get_session
 from ..ingest import ingest, refresh, repo_dir
-from ..vectorstore import store_for
 
 router = APIRouter(prefix="/api/repos")
 
@@ -83,9 +82,8 @@ def delete_repo(repo_id: int, session: Session = Depends(get_session)):
     chat_ids = select(Chat.id).where(Chat.repo_id == repo_id)
     session.exec(delete(Message).where(Message.chat_id.in_(chat_ids)))
     session.exec(delete(Chat).where(Chat.repo_id == repo_id))
-    store_for(repo_id).delete_collection()
     shutil.rmtree(repo_dir(repo), ignore_errors=True)
-    session.delete(repo)
+    session.delete(repo)  # chunks cascade via FK
     session.commit()
     return {"ok": True}
 
