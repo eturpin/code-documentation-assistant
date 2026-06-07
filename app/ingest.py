@@ -1,3 +1,5 @@
+import logging
+import time
 from pathlib import Path
 
 from sqlmodel import Session
@@ -8,26 +10,37 @@ from .config import settings
 from .db import Repo, engine, utcnow
 from .vectorstore import chunk_count, delete_paths, store_for
 
+log = logging.getLogger("app.ingest")
+
 
 def repo_dir(repo: Repo) -> Path:
     return settings.data_dir / str(repo.id)
 
 
 def ingest(repo_id: int) -> None:
-    with Session(engine) as session:
-        repo = session.get(Repo, repo_id)
-        try:
-            _ingest(session, repo)
-        except Exception as e:
-            _update(session, repo, status="error", error=str(e)[:2000])
+    _run(repo_id, _ingest)
 
 
 def refresh(repo_id: int) -> None:
+    _run(repo_id, _refresh)
+
+
+def _run(repo_id: int, fn) -> None:
+    start = time.monotonic()
     with Session(engine) as session:
         repo = session.get(Repo, repo_id)
         try:
-            _refresh(session, repo)
+            fn(session, repo)
+            log.info(
+                "%s %s: %s files, %s chunks, %.1fs",
+                fn.__name__.lstrip("_"),
+                repo.name,
+                repo.file_count,
+                repo.chunk_count,
+                time.monotonic() - start,
+            )
         except Exception as e:
+            log.exception("%s %s failed", fn.__name__.lstrip("_"), repo.name)
             _update(session, repo, status="error", error=str(e)[:2000])
 
 

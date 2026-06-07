@@ -1,5 +1,7 @@
 import json
+import logging
 import re
+import time
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -13,6 +15,7 @@ from ..config import settings
 from ..db import Chat, Message, Repo, engine, get_session
 
 router = APIRouter(prefix="/api/chats")
+log = logging.getLogger("app.chat")
 
 SEARCH_HEADER = re.compile(r"^=== (.+?):(\d+)-(\d+) ===$", re.MULTILINE)
 READ_HEADER = re.compile(r"^(.+?) \(lines (\d+)-(\d+) of \d+\)")
@@ -118,6 +121,8 @@ async def send_message(chat_id: int, body: MessageIn):
     async def generate():
         thinking, tool_events, refs, seen = [], [], [], set()
         answer = ""
+        usage = {"input_tokens": 0, "output_tokens": 0}
+        start = time.monotonic()
         try:
             async for mode, payload in agent.astream(
                 {"messages": history},
@@ -137,6 +142,9 @@ async def send_message(chat_id: int, body: MessageIn):
                     continue
                 for update in payload.values():
                     for msg in update.get("messages", []):
+                        if isinstance(msg, AIMessage) and msg.usage_metadata:
+                            usage["input_tokens"] += msg.usage_metadata["input_tokens"]
+                            usage["output_tokens"] += msg.usage_metadata["output_tokens"]
                         if isinstance(msg, AIMessage) and msg.tool_calls:
                             for call in msg.tool_calls:
                                 yield _line(
@@ -193,6 +201,14 @@ async def send_message(chat_id: int, body: MessageIn):
         )
         if refs:
             events.append({"type": "references", "items": refs})
+        log.info(
+            "chat=%s tool_calls=%s tokens_in=%s tokens_out=%s duration=%.1fs",
+            chat_id,
+            len(tool_events),
+            usage["input_tokens"],
+            usage["output_tokens"],
+            time.monotonic() - start,
+        )
         with Session(engine) as session:
             message = Message(chat_id=chat_id, role="assistant", content=answer, events=events)
             session.add(message)

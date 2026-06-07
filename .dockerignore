@@ -1,0 +1,9 @@
+.git
+.venv
+data
+external_docs_do_not_commit
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.env
