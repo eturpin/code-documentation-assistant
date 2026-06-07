@@ -19,6 +19,10 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Every chunk carries path, language, start_line, end_line → enables GitHub deep links (`#L10-L42`) and path-filtered retrieval
 - chunk_size 1500 / overlap 150 (chars): roughly a function-or-two per chunk
 
+## Planned: hybrid retrieval (committed, not yet built)
+- Combine pgvector cosine distance with Postgres full-text rank (tsvector + RRF or weighted sum) in one SQL query
+- Why: identifier-heavy queries (`get_signature`, `HMACAlgorithm`) score poorly on embeddings alone; BM25-style lexical match covers them; one-DB choice makes this a single query, not a second system
+
 ## Retrieval: agentic RAG, not single-shot RAG
 - The agent decides how to look things up: `semantic_search` (vector, with path-prefix narrowing + k broadening), `grep` (ripgrep, exact identifiers), `read_file` (line-ranged), `list_files`
 - Why: code questions often need exact-match + structure traversal, which pure embedding search does poorly; the verify-with-read_file step grounds answers and kills hallucinated line numbers

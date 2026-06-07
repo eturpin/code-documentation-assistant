@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Docs Assistant</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📚</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/chat.js"></script>
+</head>
+<body>
+  <main id="app">
+    <div class="chat">
+      <header>
+        <a class="button" href="/" title="Back to repositories">←</a>
+        <h1></h1>
+        <span class="meta"></span>
+      </header>
+      <aside>
+        <a class="button new-chat">+ New chat</a>
+        <div class="chat-list"></div>
+      </aside>
+      <div class="messages"></div>
+      <form class="composer">
+        <input placeholder="Ask about this codebase…" autocomplete="off" required>
+        <button>Send</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

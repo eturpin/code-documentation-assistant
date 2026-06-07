@@ -5,10 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Code Docs Assistant</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📚</text></svg>">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/index.js"></script>
 </head>
 <body>
-  <main id="app"></main>
+  <main id="app">
+    <div class="landing">
+      <h1>📚 Code Docs Assistant</h1>
+      <p>Paste a GitHub repository URL and chat with its codebase.</p>
+      <form class="url-form">
+        <input type="url" placeholder="https://github.com/owner/repo" required>
+        <button>Ingest</button>
+      </form>
+      <div class="status"></div>
+      <div class="repo-list"></div>
+    </div>
+  </main>
 </body>
 </html>

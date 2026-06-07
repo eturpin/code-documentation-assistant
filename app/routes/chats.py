@@ -13,6 +13,7 @@ from sqlmodel import Session, delete, select
 from ..agent import build_agent
 from ..config import settings
 from ..db import Chat, Message, Repo, engine, get_session
+from ..ingest import repo_dir
 
 router = APIRouter(prefix="/api/chats")
 log = logging.getLogger("app.chat")
@@ -103,6 +104,10 @@ async def send_message(chat_id: int, body: MessageIn):
         repo = session.get(Repo, chat.repo_id)
         if repo.status != "ready":
             raise HTTPException(409, f"Repository is not ready (status: {repo.status})")
+        if not repo_dir(repo).exists():
+            raise HTTPException(
+                409, "Repository clone is missing on this server — use ↻ to re-ingest it"
+            )
         history = [
             {"role": m.role, "content": m.content}
             for m in session.exec(
