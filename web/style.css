@@ -26,6 +26,12 @@ body {
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: 0.18s; }
 
+/* Persistent chrome stays put across same-layout navigations (chat→chat), so only the
+   message area transitions instead of the whole page cross-fading. */
+.chat > header { view-transition-name: app-header; }
+.chat > aside { view-transition-name: app-sidebar; }
+.chat > .composer { view-transition-name: app-composer; }
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

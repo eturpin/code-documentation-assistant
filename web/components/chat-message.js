@@ -1,6 +1,12 @@
-import hljs from '../vendor/highlight.esm.js';
 import { lexBlocks, renderMarkdown } from '../markdown.js';
 import { linkifyRefs } from '../refs.js';
+
+// Loaded on demand (it's 156K and only needed once a code block exists), so it never
+// blocks the initial render of a page's messages.
+let hljsLoader;
+function loadHljs() {
+  return (hljsLoader ??= import('../vendor/highlight.esm.js').then((m) => m.default));
+}
 
 function el(html) {
   const t = document.createElement('template');
@@ -109,8 +115,11 @@ export class ChatMessage extends HTMLElement {
     linkifyRefs(this.#active);
   }
 
-  #highlight(scope) {
-    scope.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
+  async #highlight(scope) {
+    const blocks = scope.querySelectorAll('pre code');
+    if (!blocks.length) return;
+    const hljs = await loadHljs();
+    blocks.forEach((block) => hljs.highlightElement(block));
   }
 }
 
