@@ -1,0 +1,22 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env")
+
+    database_url: str = "postgresql+psycopg://app:app@localhost:5433/codedocs"
+    llm_model: str = "ollama:qwen3.6-27b-128k:latest"
+    embedding_model: str = "ollama:qwen3-embedding:latest"
+    ollama_base_url: str = "http://localhost:11434"
+    data_dir: Path = Path("data/repos")
+    git_timeout_seconds: int = 180
+    max_file_bytes: int = 1_000_000
+    chunk_size: int = 1500
+    chunk_overlap: int = 150
+    embed_batch_size: int = 32
+    agent_recursion_limit: int = 40
+
+
+settings = Settings()
