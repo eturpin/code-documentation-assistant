@@ -1,4 +1,12 @@
+import './components/chat-message.js';
+
 const app = document.getElementById('app');
+
+function makeMessage(role) {
+  const msg = document.createElement('chat-message');
+  msg.setAttribute('role', role);
+  return msg;
+}
 
 async function api(path, opts = {}) {
   const res = await fetch(`/api${path}`, {
@@ -138,9 +146,9 @@ function chatView(repo, chat) {
     const content = input.value;
     input.value = '';
     form.querySelector('button').disabled = true;
-    const userMsg = el(`<div class="msg user"></div>`);
-    userMsg.textContent = content;
+    const userMsg = makeMessage('user');
     messages.append(userMsg);
+    userMsg.text = content;
     await streamResponse(chat.id, content, messages);
     form.querySelector('button').disabled = false;
     input.focus();
@@ -149,11 +157,8 @@ function chatView(repo, chat) {
 }
 
 async function streamResponse(chatId, content, messages) {
-  const bubble = el(`<div class="msg assistant"></div>`);
+  const bubble = makeMessage('assistant');
   messages.append(bubble);
-  const answer = document.createElement('span');
-  let thinking = null;
-  bubble.append(answer);
 
   try {
     const res = await fetch(`/api/chats/${chatId}/messages`, {
@@ -164,39 +169,13 @@ async function streamResponse(chatId, content, messages) {
     if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
 
     for await (const event of ndjson(res)) {
-      if (event.type === 'thinking') {
-        if (!thinking) {
-          thinking = el(`<details><summary>Thinking…</summary><pre></pre></details>`);
-          bubble.insertBefore(thinking, answer);
-        }
-        thinking.querySelector('pre').textContent += event.text;
-      } else if (event.type === 'token') {
-        answer.textContent += event.text;
-      } else if (event.type === 'tool_call') {
-        bubble.insertBefore(
-          el(`<details><summary>🔧 ${event.name}(${JSON.stringify(event.args)})</summary><pre></pre></details>`),
-          answer,
-        );
-      } else if (event.type === 'tool_result') {
-        const last = [...bubble.querySelectorAll('details')].at(-1);
-        if (last) last.querySelector('pre').textContent = event.result;
-      } else if (event.type === 'references') {
-        const refs = el('<div class="refs"></div>');
-        for (const r of event.items) {
-          const label = `${r.path}:${r.start}-${r.end}`;
-          refs.append(r.url
-            ? el(`<a href="${r.url}" target="_blank">${label}</a>`)
-            : el(`<a>${label}</a>`));
-        }
-        bubble.append(refs);
-      } else if (event.type === 'error') {
-        answer.textContent += `\n⚠ ${event.message}`;
-      }
+      bubble.applyEvent(event);
       messages.scrollTop = messages.scrollHeight;
     }
   } catch (err) {
-    answer.textContent += `\n⚠ ${err.message}`;
+    bubble.applyEvent({ type: 'error', message: err.message });
   }
+  bubble.finalize();
 }
 
 landingView();

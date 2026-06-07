@@ -1,0 +1,89 @@
+import { renderMarkdown } from '../markdown.js';
+
+function el(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+
+export class ChatMessage extends HTMLElement {
+  #answer = document.createElement('div');
+  #thinking = null;
+  #pendingTools = [];
+  #raw = '';
+  #lastRender = 0;
+
+  connectedCallback() {
+    this.classList.add('msg', this.getAttribute('role') ?? 'assistant');
+    this.append(this.#answer);
+  }
+
+  set text(value) {
+    if (this.getAttribute('role') === 'user') {
+      this.#answer.textContent = value;
+    } else {
+      this.#raw = value;
+      this.#render();
+    }
+  }
+
+  applyEvent(event) {
+    switch (event.type) {
+      case 'thinking': {
+        if (!this.#thinking) {
+          this.#thinking = el('<details><summary>Thinking…</summary><pre></pre></details>');
+          this.insertBefore(this.#thinking, this.#answer);
+        }
+        this.#thinking.querySelector('pre').textContent += event.text;
+        break;
+      }
+      case 'token': {
+        this.#raw += event.text;
+        if (performance.now() - this.#lastRender > 150) this.#render();
+        break;
+      }
+      case 'tool_call': {
+        const args = Object.entries(event.args ?? {})
+          .map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
+        const block = el('<details><summary></summary><pre></pre></details>');
+        block.querySelector('summary').textContent = `🔧 ${event.name}(${args})`;
+        this.insertBefore(block, this.#answer);
+        this.#pendingTools.push(block);
+        break;
+      }
+      case 'tool_result': {
+        const block = this.#pendingTools.shift();
+        if (block) block.querySelector('pre').textContent = event.result;
+        break;
+      }
+      case 'references': {
+        const refs = el('<div class="refs"></div>');
+        for (const r of event.items) {
+          const link = el('<a target="_blank"></a>');
+          link.textContent = `${r.path}:${r.start}-${r.end}`;
+          if (r.url) link.href = r.url;
+          refs.append(link);
+        }
+        this.append(refs);
+        break;
+      }
+      case 'error': {
+        const warning = el('<div class="error"></div>');
+        warning.textContent = `⚠ ${event.message}`;
+        this.append(warning);
+        break;
+      }
+    }
+  }
+
+  finalize() {
+    this.#render();
+  }
+
+  #render() {
+    this.#lastRender = performance.now();
+    this.#answer.innerHTML = renderMarkdown(this.#raw);
+  }
+}
+
+customElements.define('chat-message', ChatMessage);
