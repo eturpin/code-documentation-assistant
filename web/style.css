@@ -147,6 +147,17 @@ details { margin: 0.4rem 0; padding: 0.4rem 0.7rem; background: var(--raised); b
 summary { cursor: pointer; }
 details pre { white-space: pre-wrap; margin: 0.4rem 0 0; max-height: 240px; overflow-y: auto; }
 
+/* tool calls: one group → drill in to the list → drill in to a single call */
+.tools > summary { color: var(--ink); }
+.tool-list { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.tools .tool { margin: 0; background: var(--paper); }
+.tools .tool > summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* references: collapsed to a count, expand for the pills */
+.refs-group { margin-top: 0.7rem; }
+.refs-group > summary { color: var(--ink); }
+.refs-group .refs { margin-top: 0.5rem; }
+
 /* --- code --- */
 .msg.assistant code { font-size: 0.88em; background: var(--paper); border-radius: 3px; padding: 0.1rem 0.3rem; }
 .msg.assistant pre { background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 2px; }

@@ -85,7 +85,7 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 
 ## Frontend: buildless vanilla JS
 - ES modules served as static files; no bundler, no node, no framework
-- Streaming UI: collapsible thinking + tool-call blocks, reference chips deep-linking to GitHub at the ingested commit SHA (links stay valid after force-pushes)
+- Streaming UI: collapsible thinking block; tool calls collapse into one group whose header shows the live call while streaming and "N tool calls" when done (drill in for the list, again for a call's args/result); references collapse to a "N references" line — keeps long agent runs compact. Reference chips + inline links deep-link to GitHub at the ingested commit SHA (links stay valid after force-pushes)
 - Inline reference links: the model already writes `path:line` in its prose, so we linkify those in-place (client-side, after markdown render) against the repo's real file list — exact-line GitHub links right where they're mentioned, no extra LLM pass. The file-list check prevents false positives (e.g. "Python 3.11" never becomes a link)
 - Sticky auto-scroll: only snaps to bottom when already near it, so you can scroll up to read while the agent streams
 - Multi-line composer: auto-growing textarea, Enter sends / Shift+Enter newlines

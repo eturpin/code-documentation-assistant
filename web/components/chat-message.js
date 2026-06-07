@@ -14,10 +14,20 @@ function el(html) {
   return t.content.firstElementChild;
 }
 
+function toolLabel(name, args) {
+  const summary = Object.entries(args ?? {})
+    .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    .join(', ');
+  return `${name}(${summary})`;
+}
+
 export class ChatMessage extends HTMLElement {
   #answer = document.createElement('div');
   #active = document.createElement('div'); // the only block that re-renders while streaming
   #thinking = null;
+  #tools = null; // outer disclosure grouping all tool calls
+  #toolList = null;
+  #toolCount = 0;
   #pendingTools = [];
   #raw = '';
   #settled = 0; // count of finalized blocks whose DOM is now stable
@@ -56,29 +66,38 @@ export class ChatMessage extends HTMLElement {
         break;
       }
       case 'tool_call': {
-        const args = Object.entries(event.args ?? {})
-          .map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
-        const block = el('<details><summary></summary><pre></pre></details>');
-        block.querySelector('summary').textContent = `🔧 ${event.name}(${args})`;
-        this.insertBefore(block, this.#answer);
-        if (event.result) block.querySelector('pre').textContent = event.result;
-        else this.#pendingTools.push(block);
+        if (!this.#tools) {
+          this.#tools = el('<details class="tools"><summary></summary><div class="tool-list"></div></details>');
+          this.#toolList = this.#tools.querySelector('.tool-list');
+          this.insertBefore(this.#tools, this.#answer);
+        }
+        this.#toolCount++;
+        const item = el('<details class="tool"><summary></summary><pre></pre></details>');
+        item.querySelector('summary').textContent = toolLabel(event.name, event.args);
+        this.#toolList.append(item);
+        if (event.result) item.querySelector('pre').textContent = event.result;
+        else this.#pendingTools.push(item);
+        // While streaming, the group header tracks the call in flight; finalize() sums it up.
+        this.#tools.querySelector('summary').textContent = `🔧 ${toolLabel(event.name, event.args)}`;
         break;
       }
       case 'tool_result': {
-        const block = this.#pendingTools.shift();
-        if (block) block.querySelector('pre').textContent = event.result;
+        const item = this.#pendingTools.shift();
+        if (item) item.querySelector('pre').textContent = event.result;
         break;
       }
       case 'references': {
-        const refs = el('<div class="refs"></div>');
+        const n = event.items.length;
+        const group = el('<details class="refs-group"><summary></summary><div class="refs"></div></details>');
+        group.querySelector('summary').textContent = `${n} reference${n === 1 ? '' : 's'}`;
+        const refs = group.querySelector('.refs');
         for (const r of event.items) {
           const link = el('<a target="_blank"></a>');
           link.textContent = `${r.path}:${r.start}-${r.end}`;
           if (r.url) link.href = r.url;
           refs.append(link);
         }
-        this.append(refs);
+        this.append(group);
         break;
       }
       case 'error': {
@@ -93,6 +112,10 @@ export class ChatMessage extends HTMLElement {
   finalize() {
     this.#render();
     this.#highlight(this.#active); // settled blocks were highlighted as they settled
+    if (this.#tools) {
+      this.#tools.querySelector('summary').textContent =
+        `🔧 ${this.#toolCount} tool call${this.#toolCount === 1 ? '' : 's'}`;
+    }
     this.classList.add('done');
   }
 
