@@ -20,9 +20,10 @@ Web app that ingests a GitHub repo and answers questions about it via an agentic
 - `migrations/` — Alembic; app runs `upgrade head` on startup
 
 ## Dev loop
-- `docker compose up -d db`, then `uv run uvicorn app.main:app --reload --reload-dir app`
+- `docker compose up -d db`, then `DEV=true uv run uvicorn app.main:app --reload --reload-dir app`
   (`--reload-dir` matters: watching cwd means clones landing in `data/` restart the
-  server mid-ingest, killing background ingestion)
+  server mid-ingest, killing background ingestion. `DEV=true` disables static-asset
+  caching so edited JS/CSS modules reload without a hard refresh — see `.env.example`)
 - Schema changes: edit models in `db.py`, then `uv run alembic revision --autogenerate -m "..."`,
   review the migration (autogenerate misses pgvector extension / generated columns / GIN indexes)
 - `uv run pytest` — keep the suite small; test real logic, not framework plumbing

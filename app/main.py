@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from .config import settings
 from .db import init_db
 from .routes import chats, repos
 
@@ -21,6 +22,17 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Code Docs Assistant", lifespan=lifespan)
 app.include_router(repos.router)
 app.include_router(chats.router)
+
+
+if settings.dev:
+
+    @app.middleware("http")
+    async def no_cache_static(request, call_next):
+        response = await call_next(request)
+        if not request.url.path.startswith("/api"):
+            response.headers["Cache-Control"] = "no-store"  # always refetch edited modules in dev
+        return response
+
 
 web_dir = Path(__file__).parent.parent / "web"
 

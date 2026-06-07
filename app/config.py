@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env")
 
+    dev: bool = False  # disables static-asset caching so module edits show up immediately
     database_url: str = "postgresql+psycopg://app:app@localhost:5433/codedocs"
     llm_model: str = "ollama:qwen3.6-27b-128k:latest"
     embedding_model: str = "ollama:qwen3-embedding:latest"

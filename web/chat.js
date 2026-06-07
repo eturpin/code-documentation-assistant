@@ -44,10 +44,21 @@ function autogrow() {
   input.style.height = `${Math.min(input.scrollHeight, 200)}px`;
 }
 
+function insertNewline() {
+  const { selectionStart: a, selectionEnd: b } = input;
+  input.value = `${input.value.slice(0, a)}\n${input.value.slice(b)}`;
+  input.selectionStart = input.selectionEnd = a + 1;
+  autogrow();
+}
+
 input.addEventListener('input', autogrow);
 input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
+  if (e.key !== 'Enter') return;
+  if (e.altKey || e.shiftKey) {
+    e.preventDefault(); // Alt/Shift+Enter inserts a newline (Alt+Enter has no default)
+    insertNewline();
+  } else {
+    e.preventDefault(); // plain Enter sends
     form.requestSubmit();
   }
 });
@@ -114,23 +125,26 @@ form.addEventListener('submit', async (e) => {
   input.value = '';
   autogrow();
   form.querySelector('button').disabled = true;
-  if (!chatId) {
-    const chat = await api('/chats', {
-      method: 'POST',
-      body: JSON.stringify({ repo_id: repo.id }),
-    });
-    chatId = chat.id;
-    history.replaceState(null, '', `/chat/${repo.id}/${chatId}`);
+  try {
+    if (!chatId) {
+      const chat = await api('/chats', {
+        method: 'POST',
+        body: JSON.stringify({ repo_id: repo.id }),
+      });
+      chatId = chat.id;
+      history.replaceState(null, '', `/chat/${repo.id}/${chatId}`);
+    }
+    const userMsg = makeMessage('user');
+    messages.append(userMsg);
+    userMsg.text = content;
+    messages.scrollTop = messages.scrollHeight;
+    await streamResponse(content);
+    renderChatList();
+  } finally {
+    busy = false;
+    form.querySelector('button').disabled = false;
+    input.focus();
   }
-  const userMsg = makeMessage('user');
-  messages.append(userMsg);
-  userMsg.text = content;
-  messages.scrollTop = messages.scrollHeight;
-  await streamResponse(content);
-  renderChatList();
-  busy = false;
-  form.querySelector('button').disabled = false;
-  input.focus();
 });
 
 renderChatList();

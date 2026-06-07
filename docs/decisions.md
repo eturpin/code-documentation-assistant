@@ -32,6 +32,10 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Still use LangChain for embeddings, splitting, and the agent — only the vector-store wrapper was dropped
 - Trade-off: lost LangChain's swap-vector-DB interface; mitigated by our own thin `vectorstore` module (`add_chunks`/`search`/`delete_paths`) as the single swap point
 
+## Static-asset caching: dev vs prod
+- Buildless ES modules import each other; if the browser heuristically caches some and not others, you get stale-module breakage. In dev (`DEV=true`) the app sends `Cache-Control: no-store` so edits always load; in prod (default) StaticFiles' ETag/Last-Modified caching applies normally
+- Productionizing properly would use content-hashed asset filenames (cache-forever + bust on change) — documented future work, overkill for a buildless take-home
+
 ## Migrations: Alembic
 - Replaced `SQLModel.metadata.create_all` with Alembic (one baseline migration); app runs `alembic upgrade head` on startup so dev and container self-migrate
 - Baseline is hand-finished from autogenerate: adds `CREATE EXTENSION vector`, the generated `tsvector` column, and its GIN index (things autogenerate doesn't infer)
