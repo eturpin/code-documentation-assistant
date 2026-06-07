@@ -78,6 +78,11 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 ## Files indexed
 - `git ls-files` (tracked files only — .gitignore respected for free), skip lockfiles/minified/maps, skip >1 MB, skip non-UTF-8 (binary)
 
+## Visual design: "Editorial" theme
+- Light, warm-paper palette with a serif display face (Fraunces) over monospace body (JetBrains Mono), single terracotta accent — chosen from four light, code-flavored mockups to avoid the generic dark-mode + emoji "AI app" look
+- "Code" expressed through real choices, not decoration: monospace for file refs/chrome, an editor-gutter accent bar on active items, a syntax-tinted light code block (custom highlight.js token colors in `style.css`), `Code Docs.` wordmark with the accent on the period (no emoji)
+- CSS is a single readable `style.css`: palette variables at top, then base → landing → chat → messages → code, no framework. Fonts via Google Fonts with system serif/mono fallbacks (degrades cleanly offline)
+
 ## Frontend: buildless vanilla JS
 - ES modules served as static files; no bundler, no node, no framework
 - Streaming UI: collapsible thinking + tool-call blocks, reference chips deep-linking to GitHub at the ingested commit SHA (links stay valid after force-pushes)

@@ -3,19 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Code Docs Assistant</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📚</text></svg>">
+  <title>Code Docs</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23faf7f1'/><text x='15' y='23' font-family='Georgia,serif' font-size='21' font-weight='700' text-anchor='middle' fill='%231b1714'>C</text><circle cx='26' cy='24' r='3' fill='%23c0492a'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/index.js"></script>
 </head>
 <body>
   <main id="app">
     <div class="landing">
-      <h1>📚 Code Docs Assistant</h1>
-      <p>Paste a GitHub repository URL and chat with its codebase.</p>
+      <div class="eyebrow">// chat with any repository</div>
+      <h1 class="brand">Code Docs<span class="dot">.</span></h1>
+      <p class="tagline">Point it at a Git repository and ask how the code actually works.</p>
       <form class="url-form">
         <input type="url" placeholder="https://github.com/owner/repo" required>
-        <button>Ingest</button>
+        <button>Ingest →</button>
       </form>
       <div class="status"></div>
       <div class="repo-list"></div>
