@@ -29,15 +29,26 @@ export class ChatMessage extends HTMLElement {
   #toolList = null;
   #toolCount = 0;
   #pendingTools = [];
+  #pending = null; // "typing" indicator shown until the first event arrives
   #raw = '';
   #settled = 0; // count of finalized blocks whose DOM is now stable
   #lastRender = 0;
 
   connectedCallback() {
-    this.classList.add('msg', this.getAttribute('role') ?? 'assistant');
+    const role = this.getAttribute('role') ?? 'assistant';
+    this.classList.add('msg', role);
     this.#active.className = 'active';
     this.#answer.append(this.#active);
     this.append(this.#answer);
+    if (role === 'assistant') {
+      this.#pending = el('<div class="pending"><span></span><span></span><span></span></div>');
+      this.insertBefore(this.#pending, this.#answer);
+    }
+  }
+
+  #clearPending() {
+    this.#pending?.remove();
+    this.#pending = null;
   }
 
   set text(value) {
@@ -51,6 +62,7 @@ export class ChatMessage extends HTMLElement {
   }
 
   applyEvent(event) {
+    this.#clearPending();
     switch (event.type) {
       case 'thinking': {
         if (!this.#thinking) {
@@ -110,6 +122,7 @@ export class ChatMessage extends HTMLElement {
   }
 
   finalize() {
+    this.#clearPending();
     this.#render();
     this.#highlight(this.#active); // settled blocks were highlighted as they settled
     if (this.#tools) {

@@ -139,20 +139,20 @@ async def send_message(chat_id: int, body: MessageIn):
                     seen.add(key)
                     refs.append(ref)
 
-        # Seed the agent with semantic-search hits so RAG always contributes; the agent
-        # then verifies/expands with grep/read_file and can re-query semantic_search.
-        # (Context overflow is handled inside the agent by SummarizationMiddleware.)
+        # Seed the agent with semantic-search hits so RAG always contributes. Emit the
+        # tool_call up front so the UI shows it immediately during the embed (a few
+        # hundred ms, longer on first use), then run the search and emit its result.
+        seed_args = {"query": body.content}
+        yield _line({"type": "tool_call", "name": "semantic_search", "args": seed_args})
         seed = await run_in_threadpool(search, repo.id, body.content, SEED_K)
+        seed_text = format_chunks(seed) if seed else "No results."
+        yield _line({"type": "tool_result", "name": "semantic_search", "result": seed_text[:1500]})
+        tool_events.append(
+            {"id": "seed", "name": "semantic_search", "args": seed_args, "result": seed_text[:1500]}
+        )
+        add_refs("semantic_search", seed_args, seed_text)
         question = body.content
         if seed:
-            seed_text = format_chunks(seed)
-            seed_args = {"query": body.content}
-            yield _line({"type": "tool_call", "name": "semantic_search", "args": seed_args})
-            yield _line({"type": "tool_result", "name": "semantic_search", "result": seed_text[:1500]})
-            tool_events.append(
-                {"id": "seed", "name": "semantic_search", "args": seed_args, "result": seed_text[:1500]}
-            )
-            add_refs("semantic_search", seed_args, seed_text)
             question = (
                 f"{body.content}\n\n[Semantic search already found these excerpts for this "
                 f"question — use them as starting points, then verify and expand with your "
