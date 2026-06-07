@@ -1,5 +1,8 @@
 from langchain.agents import create_agent
+from langchain.agents.middleware import SummarizationMiddleware
 
+from .config import settings
+from .context import context_window
 from .db import Repo
 from .ingest import repo_dir
 from .llm import chat_model
@@ -28,8 +31,19 @@ concrete."""
 
 
 def build_agent(repo: Repo):
+    model = chat_model()
+    # Summarize older messages before any model call once the running context nears the
+    # window — covers both long conversations and tool-output buildup within a single turn.
+    threshold = int(context_window(settings.llm_model) * settings.summarize_at_fraction)
     return create_agent(
-        chat_model(),
+        model,
         make_tools(repo.id, repo_dir(repo)),
         system_prompt=SYSTEM_PROMPT.format(name=repo.name, url=repo.url),
+        middleware=[
+            SummarizationMiddleware(
+                model=model,
+                trigger=("tokens", threshold),
+                keep=("messages", settings.keep_recent_messages),
+            )
+        ],
     )

@@ -55,6 +55,8 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Tool outputs truncated server-side; read_file capped at 400 lines; grep capped at 20 matches/file
 - Chat history replayed as plain user/assistant text (tool noise from prior turns dropped) — keeps context small across turns
 - System prompt instructs: verify with read_file before claiming, stop when evidence is sufficient
+- **Auto-detected context window**: Ollama (`/api/show` effective num_ctx) and OpenRouter (`/v1/models` context_length) expose it via API; otherwise a config override or safe default. OpenAI has no such API — out of scope here (would need a static table). `CONTEXT_TOKENS` overrides and also sets Ollama's num_ctx
+- **Summarization inside the agent loop** (`SummarizationMiddleware`): triggers at `window × 0.7` tokens *before each model call*, so it bounds both long conversations AND tool-output buildup within a single turn (the latter is the real overflow risk — pre-turn compaction alone wouldn't catch it). Keyed to the detected window, so it self-tunes per model: never fires on a 128K local model, engages automatically on a small API model
 
 ## Guardrails / safety
 - Agent tools are read-only; no shell access (grep is a wrapped `rg` with fixed args, not `sh -c`)

@@ -141,6 +141,7 @@ async def send_message(chat_id: int, body: MessageIn):
 
         # Seed the agent with semantic-search hits so RAG always contributes; the agent
         # then verifies/expands with grep/read_file and can re-query semantic_search.
+        # (Context overflow is handled inside the agent by SummarizationMiddleware.)
         seed = await run_in_threadpool(search, repo.id, body.content, SEED_K)
         question = body.content
         if seed:
@@ -173,11 +174,11 @@ async def send_message(chat_id: int, body: MessageIn):
                     if think:
                         thinking.append(think)
                         yield _line({"type": "thinking", "text": think})
-                    if chunk.text():
-                        yield _line({"type": "token", "text": chunk.text()})
+                    if chunk.text:
+                        yield _line({"type": "token", "text": chunk.text})
                     continue
                 for update in payload.values():
-                    for msg in update.get("messages", []):
+                    for msg in (update or {}).get("messages", []):
                         if isinstance(msg, AIMessage) and msg.usage_metadata:
                             usage["input_tokens"] += msg.usage_metadata["input_tokens"]
                             usage["output_tokens"] += msg.usage_metadata["output_tokens"]
@@ -194,7 +195,7 @@ async def send_message(chat_id: int, body: MessageIn):
                                     {"id": call["id"], "name": call["name"], "args": call["args"]}
                                 )
                         elif isinstance(msg, AIMessage):
-                            answer = msg.text()
+                            answer = msg.text
                         elif isinstance(msg, ToolMessage):
                             result = str(msg.content)
                             yield _line(

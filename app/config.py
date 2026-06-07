@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     llm_model: str = "ollama:qwen3.6-27b-128k:latest"
     embedding_model: str = "ollama:qwen3-embedding:latest"
     ollama_base_url: str = "http://localhost:11434"
+    openai_base_url: str | None = None  # set to an OpenAI-compatible endpoint, e.g. OpenRouter
+    context_tokens: int | None = None  # override auto-detected window; also sets Ollama num_ctx
+    summarize_at_fraction: float = 0.7  # summarize once context reaches this share of the window
+    keep_recent_messages: int = 8  # recent messages kept verbatim when summarizing
     data_dir: Path = Path("data/repos")
     git_timeout_seconds: int = 180
     max_file_bytes: int = 1_000_000
