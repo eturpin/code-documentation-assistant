@@ -17,7 +17,8 @@ export function linkifyRefs(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) {
-    if (!walker.currentNode.parentElement.closest('a')) nodes.push(walker.currentNode);
+    // skip existing links and fenced code blocks (the latter get syntax-highlighted)
+    if (!walker.currentNode.parentElement.closest('a, pre')) nodes.push(walker.currentNode);
   }
   nodes.forEach(replaceInNode);
 }

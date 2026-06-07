@@ -77,6 +77,7 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Inline reference links: the model already writes `path:line` in its prose, so we linkify those in-place (client-side, after markdown render) against the repo's real file list — exact-line GitHub links right where they're mentioned, no extra LLM pass. The file-list check prevents false positives (e.g. "Python 3.11" never becomes a link)
 - Sticky auto-scroll: only snaps to bottom when already near it, so you can scroll up to read while the agent streams
 - Multi-line composer: auto-growing textarea, Enter sends / Shift+Enter newlines
+- Syntax highlighting: highlight.js **common** bundle (156K / ~35 langs) over the full build (936K) — deliberate bloat control. Runs once on finalize/replay, not per streaming tick (markdown re-render would discard it); linkifier skips `<pre>` so highlighting and ref-links don't clobber each other
 
 ## Engineering standards followed / skipped
 - Followed: lockfile (uv), ruff lint+format, typed settings, Alembic migrations, small focused tests, containerized

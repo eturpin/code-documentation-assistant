@@ -86,9 +86,9 @@ button:disabled, .button.disabled { opacity: 0.5; cursor: default; pointer-event
 .chat-item button { border: none; background: none; color: var(--muted); padding: 0.3rem; visibility: hidden; }
 .chat-item:hover button { visibility: visible; }
 
-.messages { overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
+.messages { overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 1rem; }
 
-.msg { display: block; padding: 0.8rem 1rem; border-radius: 10px; max-width: 85%; }
+.msg { display: block; padding: 0.8rem 1rem; border-radius: 10px; max-width: 85%; overflow-wrap: anywhere; }
 .msg.user { background: var(--accent); color: #fff; align-self: flex-end; white-space: pre-wrap; }
 .msg.assistant { background: var(--panel); border: 1px solid var(--border); align-self: flex-start; }
 

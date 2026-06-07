@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Code Docs Assistant</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>📚</text></svg>">
+  <link rel="stylesheet" href="/vendor/highlight-theme.css">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/chat.js"></script>
 </head>
@@ -22,7 +23,7 @@
       </aside>
       <div class="messages"></div>
       <form class="composer">
-        <textarea placeholder="Ask about this codebase…  (Enter to send, Shift+Enter for newline)" rows="1" required></textarea>
+        <textarea placeholder="Ask about this codebase…" title="Enter to send · Shift+Enter for a new line" rows="1" required></textarea>
         <button>Send</button>
       </form>
     </div>

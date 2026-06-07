@@ -1,3 +1,4 @@
+import hljs from '../vendor/highlight.esm.js';
 import { renderMarkdown } from '../markdown.js';
 import { linkifyRefs } from '../refs.js';
 
@@ -25,6 +26,7 @@ export class ChatMessage extends HTMLElement {
     } else {
       this.#raw = value;
       this.#render();
+      this.#highlight();
     }
   }
 
@@ -80,12 +82,18 @@ export class ChatMessage extends HTMLElement {
 
   finalize() {
     this.#render();
+    this.#highlight();
   }
 
   #render() {
     this.#lastRender = performance.now();
     this.#answer.innerHTML = renderMarkdown(this.#raw);
     linkifyRefs(this.#answer);
+  }
+
+  // Run once the answer is settled — re-rendering during streaming would discard it.
+  #highlight() {
+    this.#answer.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
   }
 }
 
