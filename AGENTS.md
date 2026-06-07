@@ -19,7 +19,9 @@ Web app that ingests a GitHub repo and answers questions about it via an agentic
 - `app/routes/` — repos (ingest + SSE progress), chats (NDJSON streaming)
 
 ## Dev loop
-- `docker compose up -d` (Postgres), `uv run uvicorn app.main:app --reload`
+- `docker compose up -d db`, then `uv run uvicorn app.main:app --reload --reload-dir app`
+  (`--reload-dir` matters: watching cwd means clones landing in `data/` restart the
+  server mid-ingest, killing background ingestion)
 - `uv run pytest` — keep the suite small; test real logic, not framework plumbing
 
 ## Conventions (do not drift)
