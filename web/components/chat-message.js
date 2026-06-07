@@ -51,6 +51,13 @@ export class ChatMessage extends HTMLElement {
     this.#pending = null;
   }
 
+  #resetAnswer() {
+    this.#raw = '';
+    this.#settled = 0;
+    this.#active.innerHTML = '';
+    this.#answer.replaceChildren(this.#active);
+  }
+
   set text(value) {
     if (this.getAttribute('role') === 'user') {
       this.#answer.textContent = value;
@@ -78,6 +85,10 @@ export class ChatMessage extends HTMLElement {
         break;
       }
       case 'tool_call': {
+        // Any answer text streamed before a tool round was interstitial planning ("I'll
+        // explore the codebase…"); drop it so the final answer renders clean and matches
+        // what the server stores/replays.
+        this.#resetAnswer();
         if (!this.#tools) {
           this.#tools = el('<details class="tools"><summary></summary><div class="tool-list"></div></details>');
           this.#toolList = this.#tools.querySelector('.tool-list');
