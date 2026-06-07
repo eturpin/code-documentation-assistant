@@ -96,10 +96,11 @@ button:disabled, .button.disabled { opacity: 0.5; cursor: default; pointer-event
   background: #12141c; border-radius: 4px; padding: 0.1rem 0.3rem;
   font-size: 0.88em;
 }
-/* No scrollbar while streaming (the answer re-renders ~6x/s, which would flicker it);
-   becomes scrollable once the message is finalized. */
-.msg.assistant pre code { display: block; padding: 0.6rem; overflow-x: hidden; }
-.msg.assistant.done pre code { overflow-x: auto; }
+.msg.assistant pre code { display: block; padding: 0.6rem; overflow-x: auto; }
+/* The active (still-streaming) block re-renders repeatedly; hide its scrollbar so it
+   can't flicker. Settled blocks are stable, so they scroll normally. */
+.msg.assistant .active pre code { overflow-x: hidden; }
+.msg.assistant.done .active pre code { overflow-x: auto; }
 .msg.assistant :is(p, ul, ol, pre) { margin: 0.5rem 0; }
 .msg.assistant :is(p, ul, ol):first-child { margin-top: 0; }
 .msg.assistant :is(p, ul, ol):last-child { margin-bottom: 0; }

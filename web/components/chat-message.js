@@ -1,5 +1,5 @@
 import hljs from '../vendor/highlight.esm.js';
-import { renderMarkdown } from '../markdown.js';
+import { lexBlocks, renderMarkdown } from '../markdown.js';
 import { linkifyRefs } from '../refs.js';
 
 function el(html) {
@@ -10,13 +10,17 @@ function el(html) {
 
 export class ChatMessage extends HTMLElement {
   #answer = document.createElement('div');
+  #active = document.createElement('div'); // the only block that re-renders while streaming
   #thinking = null;
   #pendingTools = [];
   #raw = '';
+  #settled = 0; // count of finalized blocks whose DOM is now stable
   #lastRender = 0;
 
   connectedCallback() {
     this.classList.add('msg', this.getAttribute('role') ?? 'assistant');
+    this.#active.className = 'active';
+    this.#answer.append(this.#active);
     this.append(this.#answer);
   }
 
@@ -25,9 +29,8 @@ export class ChatMessage extends HTMLElement {
       this.#answer.textContent = value;
     } else {
       this.#raw = value;
-      this.classList.add('done');
       this.#render();
-      this.#highlight();
+      this.finalize();
     }
   }
 
@@ -82,20 +85,32 @@ export class ChatMessage extends HTMLElement {
   }
 
   finalize() {
-    this.classList.add('done');
     this.#render();
-    this.#highlight();
+    this.#highlight(this.#active); // settled blocks were highlighted as they settled
+    this.classList.add('done');
   }
 
+  // Re-render only the trailing (volatile) block; settle completed blocks once so their
+  // DOM stays stable — no flicker, and they highlight as soon as they're done.
   #render() {
     this.#lastRender = performance.now();
-    this.#answer.innerHTML = renderMarkdown(this.#raw);
-    linkifyRefs(this.#answer);
+    const tokens = lexBlocks(this.#raw);
+    while (this.#settled < tokens.length - 1) {
+      const token = tokens[this.#settled++];
+      if (token.type === 'space') continue;
+      const block = document.createElement('div');
+      block.innerHTML = renderMarkdown(token.raw);
+      linkifyRefs(block);
+      this.#highlight(block);
+      this.#answer.insertBefore(block, this.#active);
+    }
+    const last = tokens.at(-1);
+    this.#active.innerHTML = last ? renderMarkdown(last.raw) : '';
+    linkifyRefs(this.#active);
   }
 
-  // Run once the answer is settled — re-rendering during streaming would discard it.
-  #highlight() {
-    this.#answer.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
+  #highlight(scope) {
+    scope.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
   }
 }
 
