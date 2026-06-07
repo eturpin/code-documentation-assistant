@@ -98,4 +98,5 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 
 ## Engineering standards followed / skipped
 - Followed: lockfile (uv), ruff lint+format, typed settings, Alembic migrations, small focused tests, containerized
+- Frontend tested without a Node toolchain: Playwright driven from Python under the same `pytest` runner — loads the real ES-module components in a headless browser and feeds them the events the server streams (tool grouping, references collapse, interstitial-text handling, ref-link validation). No mocks, no jsdom, no second test framework; the whole suite needs neither Postgres nor Ollama, so it's CI-ready as-is
 - Skipped deliberately: CI pipeline (solo take-home), auth (single-user demo), HNSW index (4096-dim > pgvector's 2000-dim index cap; brute-force scan is fine at repo scale)

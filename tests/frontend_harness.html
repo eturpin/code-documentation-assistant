@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Loads the real frontend modules so tests drive them in a real browser. -->
+  <script type="module">
+    import '/web/components/chat-message.js';
+    import { refConfig, linkifyRefs } from '/web/refs.js';
+    window.linkifyRefs = linkifyRefs;
+    window.refConfig = refConfig;
+  </script>
+</head>
+<body>
+  <div class="messages"></div>
+</body>
+</html>

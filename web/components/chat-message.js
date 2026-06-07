@@ -37,6 +37,7 @@ export class ChatMessage extends HTMLElement {
   connectedCallback() {
     const role = this.getAttribute('role') ?? 'assistant';
     this.classList.add('msg', role);
+    this.#answer.className = 'answer';
     this.#active.className = 'active';
     this.#answer.append(this.#active);
     this.append(this.#answer);

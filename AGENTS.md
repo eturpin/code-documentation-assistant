@@ -26,7 +26,12 @@ Web app that ingests a GitHub repo and answers questions about it via an agentic
   caching so edited JS/CSS modules reload without a hard refresh — see `.env.example`)
 - Schema changes: edit models in `db.py`, then `uv run alembic revision --autogenerate -m "..."`,
   review the migration (autogenerate misses pgvector extension / generated columns / GIN indexes)
-- `uv run pytest` — keep the suite small; test real logic, not framework plumbing
+- `uv run pytest` — keep the suite small; test real logic, not framework plumbing. No
+  Postgres/Ollama needed (backend tests are pure). Frontend tests drive the real
+  components in a headless browser via Playwright; they need chromium
+  (`uv run playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM` to a system one)
+  and skip cleanly if it's absent.
+- CI (not wired, but ready): `uv sync && uv run playwright install chromium && uv run pytest`
 
 ## Conventions (do not drift)
 - Minimal comments — code should read without them; comment only the non-obvious
