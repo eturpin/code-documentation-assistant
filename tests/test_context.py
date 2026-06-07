@@ -10,6 +10,6 @@ def test_override_wins(monkeypatch):
 
 def test_unknown_provider_falls_back(monkeypatch):
     monkeypatch.setattr(settings, "context_tokens", None)
-    monkeypatch.setattr(settings, "openai_base_url", None)
+    monkeypatch.setattr(settings, "llm_base_url", None)
     context_window.cache_clear()
     assert context_window("openai:mystery-model") == DEFAULT_WINDOW

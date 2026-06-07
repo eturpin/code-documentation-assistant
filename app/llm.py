@@ -10,8 +10,11 @@ def chat_model():
         kwargs = {"base_url": settings.ollama_base_url, "reasoning": True}
         if settings.context_tokens:
             kwargs["num_ctx"] = settings.context_tokens  # else respect the model's Modelfile
-    elif settings.openai_base_url and settings.llm_model.startswith("openai:"):
-        kwargs["base_url"] = settings.openai_base_url
+    elif settings.llm_model.startswith("openai:"):
+        if settings.llm_base_url:
+            kwargs["base_url"] = settings.llm_base_url
+        if settings.llm_api_key:  # passed explicitly so a shell OPENAI_API_KEY can't win
+            kwargs["api_key"] = settings.llm_api_key
     return init_chat_model(settings.llm_model, **kwargs)
 
 

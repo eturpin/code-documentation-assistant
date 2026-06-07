@@ -11,7 +11,10 @@ class Settings(BaseSettings):
     llm_model: str = "ollama:qwen3.6-27b-128k:latest"
     embedding_model: str = "ollama:qwen3-embedding:latest"
     ollama_base_url: str = "http://localhost:11434"
-    openai_base_url: str | None = None  # set to an OpenAI-compatible endpoint, e.g. OpenRouter
+    # OpenAI-compatible endpoint for the chat model (e.g. OpenRouter). Named LLM_* rather
+    # than OPENAI_* so a stray OPENAI_API_KEY in the shell can't shadow the .env value.
+    llm_base_url: str | None = None
+    llm_api_key: str | None = None
     context_tokens: int | None = None  # override auto-detected window; also sets Ollama num_ctx
     summarize_at_fraction: float = 0.7  # summarize once context reaches this share of the window
     keep_recent_messages: int = 8  # recent messages kept verbatim when summarizing

@@ -45,7 +45,7 @@ def context_window(model: str) -> int:
     try:
         if provider == "ollama":
             return _ollama_window(name)
-        if "openrouter" in (settings.openai_base_url or ""):
+        if "openrouter" in (settings.llm_base_url or ""):
             return _openrouter_window(name)
     except Exception:
         pass  # network/parse failure → default
