@@ -23,11 +23,15 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
+let progressSubs = [];
+
 async function refreshRepoList() {
   renderRepoList(await api('/repos'));
 }
 
 function renderRepoList(repos) {
+  progressSubs.forEach((s) => s.close());
+  progressSubs = [];
   const list = document.querySelector('.repo-list');
   if (!repos.length) {
     list.replaceChildren();
@@ -56,8 +60,12 @@ function renderRepoList(repos) {
     if (repo.status === 'error') meta.classList.add('error');
 
     const open = item.querySelector('.open');
-    if (repo.status === 'ready') open.href = `/chat/${repo.id}`;
-    else open.classList.add('disabled');
+    if (repo.status === 'ready') {
+      open.href = `/chat/${repo.id}`;
+    } else {
+      open.classList.add('disabled');
+      if (repo.status !== 'error') progressSubs.push(watchIngest(repo.id, meta, refreshRepoList));
+    }
 
     item.querySelector('.refresh').addEventListener('click', async () => {
       try {

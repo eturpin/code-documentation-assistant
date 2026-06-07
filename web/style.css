@@ -24,6 +24,7 @@ body {
 }
 
 #app { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+#app:has(.chat) { max-width: min(1320px, 95vw); }  /* chat wants room for code; landing stays narrow */
 
 a { color: var(--accent); }
 
@@ -118,12 +119,15 @@ button:disabled, .button.disabled { opacity: 0.45; cursor: default; pointer-even
 .composer button { align-self: stretch; }
 
 /* --- messages --- */
-.msg { display: block; max-width: 88%; overflow-wrap: anywhere; }
+.msg { display: block; overflow-wrap: anywhere; }
 .msg.user {
-  align-self: flex-end; background: var(--ink); color: var(--paper);
+  align-self: flex-end; max-width: min(80%, 620px);
+  background: var(--ink); color: var(--paper);
   padding: 0.6rem 0.9rem; border-radius: 2px; white-space: pre-wrap;
 }
-.msg.assistant { align-self: stretch; max-width: 100%; }
+.msg.assistant { align-self: stretch; }
+/* Prose wraps at a readable measure; code blocks and disclosures use the full width. */
+.msg.assistant :is(p, ul, ol, h1, h2, h3, h4) { max-width: 78ch; }
 .msg.assistant :is(h1, h2, h3, h4) { font-family: var(--serif); font-weight: 600; line-height: 1.25; margin: 0.8rem 0 0.4rem; }
 .msg.assistant h3 { font-size: 1.1rem; }
 .msg.assistant :is(p, ul, ol):first-child { margin-top: 0; }
