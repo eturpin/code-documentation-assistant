@@ -1,5 +1,6 @@
 import './components/chat-message.js';
 import { api, el, ndjson } from './common.js';
+import { refConfig } from './refs.js';
 
 const match = location.pathname.match(/^\/chat\/(\d+)(?:\/(\d+))?$/);
 const repoId = Number(match[1]);
@@ -19,15 +20,37 @@ document.querySelector('header .meta').textContent =
   `${repo.chunk_count} chunks @ ${repo.head_sha.slice(0, 7)}`;
 document.querySelector('.new-chat').href = `/chat/${repo.id}`;
 
+const files = await api(`/repos/${repo.id}/files`).catch(() => []);
+Object.assign(refConfig, { repoUrl: repo.url, headSha: repo.head_sha, files: new Set(files) });
+
 const messages = document.querySelector('.messages');
 const form = document.querySelector('.composer');
-const input = form.querySelector('input');
+const input = form.querySelector('textarea');
+
+let busy = false;
 
 function makeMessage(role) {
   const msg = document.createElement('chat-message');
   msg.setAttribute('role', role);
   return msg;
 }
+
+function nearBottom(px = 120) {
+  return messages.scrollHeight - messages.scrollTop - messages.clientHeight < px;
+}
+
+function autogrow() {
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(input.scrollHeight, 200)}px`;
+}
+
+input.addEventListener('input', autogrow);
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
 
 async function renderChatList() {
   const chats = await api(`/chats?repo_id=${repo.id}`);
@@ -73,8 +96,9 @@ async function streamResponse(content) {
     });
     if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
     for await (const event of ndjson(res)) {
+      const stick = nearBottom();
       bubble.applyEvent(event);
-      messages.scrollTop = messages.scrollHeight;
+      if (stick) messages.scrollTop = messages.scrollHeight;
     }
   } catch (err) {
     bubble.applyEvent({ type: 'error', message: err.message });
@@ -84,8 +108,11 @@ async function streamResponse(content) {
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const content = input.value;
+  const content = input.value.trim();
+  if (busy || !content) return;
+  busy = true;
   input.value = '';
+  autogrow();
   form.querySelector('button').disabled = true;
   if (!chatId) {
     const chat = await api('/chats', {
@@ -101,6 +128,7 @@ form.addEventListener('submit', async (e) => {
   messages.scrollTop = messages.scrollHeight;
   await streamResponse(content);
   renderChatList();
+  busy = false;
   form.querySelector('button').disabled = false;
   input.focus();
 });

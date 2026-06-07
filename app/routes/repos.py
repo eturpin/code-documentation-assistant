@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, delete, select
 from sse_starlette.sse import EventSourceResponse
 
+from .. import gitops
 from ..db import Chat, Message, Repo, engine, get_session
 from ..ingest import ingest, refresh, repo_dir
 
@@ -57,6 +58,17 @@ def get_repo(repo_id: int, session: Session = Depends(get_session)):
     if repo is None:
         raise HTTPException(404, "Repository not found")
     return repo
+
+
+@router.get("/{repo_id}/files")
+def repo_files(repo_id: int, session: Session = Depends(get_session)):
+    repo = session.get(Repo, repo_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found")
+    try:
+        return gitops.ls_files(repo_dir(repo))
+    except gitops.GitError:
+        return []
 
 
 @router.post("/{repo_id}/refresh")

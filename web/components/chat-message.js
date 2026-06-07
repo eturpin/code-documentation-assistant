@@ -1,4 +1,5 @@
 import { renderMarkdown } from '../markdown.js';
+import { linkifyRefs } from '../refs.js';
 
 function el(html) {
   const t = document.createElement('template');
@@ -84,6 +85,7 @@ export class ChatMessage extends HTMLElement {
   #render() {
     this.#lastRender = performance.now();
     this.#answer.innerHTML = renderMarkdown(this.#raw);
+    linkifyRefs(this.#answer);
   }
 }
 
