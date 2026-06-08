@@ -7,6 +7,13 @@ services:
       DATABASE_URL: postgresql+psycopg://app:app@db:5432/codedocs
       OLLAMA_BASE_URL: http://host.docker.internal:11434
       HOME: /tmp
+      # Provider config passes through from your shell/.env; local Ollama if unset.
+      LLM_MODEL: ${LLM_MODEL:-ollama:qwen3.6-27b-128k:latest}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-ollama:qwen3-embedding:latest}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     # bind-mount + host uid so clones are shared with a host dev server (uvicorn --reload)
