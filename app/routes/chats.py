@@ -15,6 +15,7 @@ from ..agent import build_agent
 from ..config import settings
 from ..db import Chat, Message, Repo, engine, get_session
 from ..ingest import repo_dir
+from ..llm import chat_model
 from ..vectorstore import format_chunks, search
 
 SEED_K = 6
@@ -97,6 +98,28 @@ def _with_urls(repo: Repo, refs: list[dict]) -> list[dict]:
 
 def _line(event: dict) -> str:
     return json.dumps(event) + "\n"
+
+
+def _partial_summary(question: str, tool_events: list[dict]) -> str:
+    """Best-effort wrap-up when a turn runs out of steps. A no-tools model call distills the
+    evidence gathered so far into a partial answer + open threads, so it's saved as real
+    content (not an empty turn) and a follow-up "continue" resumes with context."""
+    activity = "\n".join(
+        f"- {t['name']}({t['args'].get('query') or t['args'].get('path') or t['args'].get('pattern') or ''})"
+        f" -> {t.get('result', '')[:400]}"
+        for t in tool_events
+    ) or "(no tools completed)"
+    return chat_model().invoke(
+        [
+            {
+                "role": "system",
+                "content": "A code-documentation agent ran out of tool-call steps mid-task. "
+                "Using only the evidence below, give the best partial answer you can, then a "
+                "'— Still to investigate:' list of concrete next steps. Be concise.",
+            },
+            {"role": "user", "content": f"Question: {question}\n\nTools already run:\n{activity}"},
+        ]
+    ).text
 
 
 @router.post("/{chat_id}/messages")
@@ -211,9 +234,11 @@ async def send_message(chat_id: int, body: MessageIn):
             yield _line(
                 {
                     "type": "error",
-                    "message": "The agent hit its step limit; answer may be incomplete.",
+                    "message": "Hit the step limit — summarizing findings so you can continue.",
                 }
             )
+            answer = await run_in_threadpool(_partial_summary, body.content, tool_events)
+            yield _line({"type": "token", "text": answer})
         except Exception as e:
             yield _line({"type": "error", "message": str(e)[:500]})
 

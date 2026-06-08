@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     chunk_overlap: int = 150
     embed_batch_size: int = 32
     embedding_dim: int = 1536  # truncated (MRL) so pgvector can HNSW-index it (cap 2000)
-    agent_recursion_limit: int = 40
+    agent_recursion_limit: int = 80  # ~40 tool rounds (each round costs ~2 steps)
 
 
 settings = Settings()
