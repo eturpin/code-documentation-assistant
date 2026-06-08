@@ -7,7 +7,6 @@ from sqlmodel import Field, Session, SQLModel, create_engine
 
 from .config import settings
 
-EMBEDDING_DIM = 4096
 FTS_CONFIG = "english"
 
 
@@ -53,7 +52,7 @@ class Chunk(SQLModel, table=True):
     start_line: int
     end_line: int
     content: str
-    embedding: list[float] = Field(sa_column=Column(Vector(EMBEDDING_DIM)))
+    embedding: list[float] = Field(sa_column=Column(Vector(settings.embedding_dim)))
     tsv: str | None = Field(
         default=None,
         sa_column=Column(

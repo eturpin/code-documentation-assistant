@@ -1,5 +1,6 @@
 from langchain.chat_models import init_chat_model
 from langchain.embeddings import init_embeddings
+from langchain_core.embeddings import Embeddings
 from langchain_deepseek import ChatDeepSeek
 
 from .config import settings
@@ -27,8 +28,31 @@ def chat_model():
     return init_chat_model(settings.llm_model)
 
 
+class _Truncated(Embeddings):
+    """Matryoshka-truncate embeddings to settings.embedding_dim so pgvector can HNSW-index
+    them (cap 2000). Valid for MRL models (qwen3-embedding, OpenAI/Gemini); cosine is
+    scale-invariant so no renormalization needed. Cloud models also get the dim natively."""
+
+    def __init__(self, base):
+        self._base = base
+        self._dim = settings.embedding_dim
+
+    def embed_documents(self, texts):
+        return [v[: self._dim] for v in self._base.embed_documents(texts)]
+
+    def embed_query(self, text):
+        return self._base.embed_query(text)[: self._dim]
+
+
 def embeddings():
+    model = settings.embedding_model
     kwargs = {}
-    if settings.embedding_model.startswith("ollama:"):
-        kwargs = {"base_url": settings.ollama_base_url}
-    return init_embeddings(settings.embedding_model, **kwargs)
+    if model.startswith("ollama:"):
+        kwargs["base_url"] = settings.ollama_base_url
+    elif model.startswith("openai:"):
+        if settings.llm_base_url:
+            kwargs["base_url"] = settings.llm_base_url
+        if settings.llm_api_key:
+            kwargs["api_key"] = settings.llm_api_key
+        kwargs["dimensions"] = settings.embedding_dim  # native MRL reduction
+    return _Truncated(init_embeddings(model, **kwargs))

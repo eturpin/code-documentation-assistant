@@ -6,7 +6,7 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Alternatives: Chroma (embedded, simplest), Qdrant (specialized, extra container), sqlite-vec (zero infra, immature LangChain integration)
 - Chose pgvector: ONE database for app state + vectors + (future) full-text hybrid search; rich metadata filtering via SQL/JSONB; LangChain `PGVector` + SQLModel both abstract it, so swapping later is cheap
 - Production path: same code against RDS / Cloud SQL / Neon / Supabase
-- Known limit: no HNSW index created (qwen3-embedding = 4096 dims > pgvector's 2000-dim index cap); brute-force scan is fine at repo scale; at production scale, truncate matryoshka embeddings to ≤2000 dims and add HNSW
+- ANN index: embeddings are Matryoshka-truncated to **1536 dims** (qwen3-embedding-8B is MRL-trained, so a prefix is a valid embedding) so pgvector can build an **HNSW** index (`vector_cosine_ops`) — its index cap is 2000 dims for `vector`. Real approximate-nearest-neighbor that scales; the planner uses exact scan only for tiny tables where it's cheaper (correct either way). `embedding_dim` is configurable; cloud models (OpenAI/Gemini) request the reduced dim natively
 
 ## LLM / embeddings: local Ollama, switchable
 - qwen3.6-27b-128k (chat, tool-calling + reasoning verified) and qwen3-embedding via Ollama
@@ -98,6 +98,6 @@ Terse facts for the README (written in the owner's voice, not here). One bullet 
 - Block-incremental streaming render: markdown can't be naively appended (the trailing block restructures as tokens arrive: `*foo` → `*foo*`), but only the *last* top-level block is ever volatile. Use marked's own lexer for block boundaries, re-render only the trailing block each tick, and settle completed blocks once (stable DOM). Result: finished code blocks aren't recreated 6×/s (kills scrollbar flicker at the source) and highlight the moment they settle — instead of re-`innerHTML`-ing the whole answer per token
 
 ## Engineering standards followed / skipped
-- Followed: lockfile (uv), ruff lint+format, typed settings, Alembic migrations, small focused tests, containerized
+- Followed: lockfile (uv), ruff lint+format, typed settings, Alembic migrations, HNSW vector index, small focused tests, containerized
 - Frontend tested without a Node toolchain: Playwright driven from Python under the same `pytest` runner — loads the real ES-module components in a headless browser and feeds them the events the server streams (tool grouping, references collapse, interstitial-text handling, ref-link validation). No mocks, no jsdom, no second test framework; the whole suite needs neither Postgres nor Ollama, so it's CI-ready as-is
 - Skipped deliberately: CI pipeline (solo take-home), auth (single-user demo), HNSW index (4096-dim > pgvector's 2000-dim index cap; brute-force scan is fine at repo scale)
