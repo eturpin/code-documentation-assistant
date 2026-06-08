@@ -15,11 +15,14 @@ web_dir = Path(__file__).parent.parent.parent / "web"
 
 def render_page(filename: str, data: dict) -> HTMLResponse:
     """Serve an HTML shell with its initial data inlined, so the client renders on first
-    paint instead of fetching after load (no flash, complete view-transition snapshots)."""
+    paint instead of fetching after load (no flash, complete view-transition snapshots).
+    The shell carries an explicit <!--BOOTSTRAP--> sentinel inside its bootstrap <script>;
+    we only swap the data in. Escaping every '<' to \\u003c neutralizes </script>, <!-- and
+    <script> so untrusted repo content can't break out (a JSON script element is read as raw
+    text, so this must NOT be HTML-entity escaping — JSON.parse would choke on &lt;)."""
     html = (web_dir / filename).read_text()
-    blob = json.dumps(data).replace("<", "\\u003c")  # safe to embed in <script>
-    script = f'<script id="bootstrap" type="application/json">{blob}</script>'
-    return HTMLResponse(html.replace("</head>", f"{script}</head>"))
+    blob = json.dumps(data).replace("<", "\\u003c")
+    return HTMLResponse(html.replace("<!--BOOTSTRAP-->", blob))
 
 
 def _repo_dict(repo: Repo) -> dict:
