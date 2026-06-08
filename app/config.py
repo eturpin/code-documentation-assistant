@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     # than OPENAI_* so a stray OPENAI_API_KEY in the shell can't shadow the .env value.
     llm_base_url: str | None = None
     llm_api_key: str | None = None
+    # Embeddings can use a different OpenAI-compatible endpoint; fall back to the chat one.
+    embedding_base_url: str | None = None
+    embedding_api_key: str | None = None
     context_tokens: int | None = None  # override auto-detected window; also sets Ollama num_ctx
     summarize_at_fraction: float = 0.7  # summarize once context reaches this share of the window
     keep_recent_messages: int = 8  # recent messages kept verbatim when summarizing

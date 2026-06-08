@@ -50,9 +50,11 @@ def embeddings():
     if model.startswith("ollama:"):
         kwargs["base_url"] = settings.ollama_base_url
     elif model.startswith("openai:"):
-        if settings.llm_base_url:
-            kwargs["base_url"] = settings.llm_base_url
-        if settings.llm_api_key:
-            kwargs["api_key"] = settings.llm_api_key
-        kwargs["dimensions"] = settings.embedding_dim  # native MRL reduction
+        base_url = settings.embedding_base_url or settings.llm_base_url
+        api_key = settings.embedding_api_key or settings.llm_api_key
+        if base_url:
+            kwargs["base_url"] = base_url
+        if api_key:
+            kwargs["api_key"] = api_key
+    # _Truncated handles the MRL reduction, so any ≥embedding_dim model works as-is.
     return _Truncated(init_embeddings(model, **kwargs))
