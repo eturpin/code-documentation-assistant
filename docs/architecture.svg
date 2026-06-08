@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 566" width="940" height="566" font-family="Georgia, 'Times New Roman', serif">
+  <defs>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L8,4.5 L0,9 Z" fill="#1b1714"/>
+    </marker>
+    <marker id="arrStart" markerWidth="9" markerHeight="9" refX="1" refY="4.5" orient="auto">
+      <path d="M8,0 L0,4.5 L8,9 Z" fill="#1b1714"/>
+    </marker>
+    <marker id="arrR" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L8,4.5 L0,9 Z" fill="#c0492a"/>
+    </marker>
+    <marker id="arrG" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L8,4.5 L0,9 Z" fill="#2f6b4f"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="940" height="566" fill="#faf7f1"/>
+
+  <!-- ===== Browser ===== -->
+  <rect x="280" y="34" width="180" height="56" rx="28" fill="#1b1714"/>
+  <text x="370" y="60" text-anchor="middle" font-size="16" fill="#faf7f1">Browser</text>
+  <text x="370" y="77" text-anchor="middle" font-size="9.5" fill="#b9b1a6" font-family="ui-monospace, Menlo, monospace">no-build JS · Web Components</text>
+
+  <!-- Browser <-> FastAPI -->
+  <line x1="370" y1="90" x2="370" y2="150" stroke="#1b1714" stroke-width="1.4" marker-start="url(#arrStart)" marker-end="url(#arr)"/>
+  <text x="384" y="112" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">↓ ingest URL</text>
+  <text x="384" y="127" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">↑ chat · progress</text>
+
+  <!-- ===== FastAPI container ===== -->
+  <rect x="60" y="150" width="620" height="212" rx="14" fill="#f3ecde" stroke="#e7dfd2" stroke-width="1"/>
+  <text x="80" y="180" font-size="10.5" fill="#c0492a" letter-spacing="2" font-family="ui-monospace, Menlo, monospace">// FASTAPI CONTAINER</text>
+  <line x1="80" y1="188" x2="660" y2="188" stroke="#e7dfd2" stroke-width="1"/>
+
+  <!-- card 01 Ingestion -->
+  <rect x="80" y="204" width="177" height="140" rx="10" fill="#fffdf9" stroke="#e7dfd2" stroke-width="1"/>
+  <text x="100" y="232" font-size="10" fill="#c0492a" font-family="ui-monospace, Menlo, monospace">01</text>
+  <text x="168" y="262" text-anchor="middle" font-size="16" fill="#1b1714">Ingestion</text>
+  <text x="168" y="288" text-anchor="middle" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">clone · chunk</text>
+  <text x="168" y="304" text-anchor="middle" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">embed · index</text>
+
+  <!-- card 02 Agent -->
+  <rect x="281" y="204" width="177" height="140" rx="10" fill="#fffdf9" stroke="#e7dfd2" stroke-width="1"/>
+  <text x="301" y="232" font-size="10" fill="#c0492a" font-family="ui-monospace, Menlo, monospace">02</text>
+  <text x="369" y="262" text-anchor="middle" font-size="16" fill="#1b1714">Agent loop</text>
+  <text x="369" y="281" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">LangGraph · tools:</text>
+  <text x="369" y="296" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">grep · read_file</text>
+  <text x="369" y="311" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">list_files · search</text>
+
+  <!-- card 03 Hybrid search -->
+  <rect x="482" y="204" width="177" height="140" rx="10" fill="#fffdf9" stroke="#e7dfd2" stroke-width="1"/>
+  <text x="502" y="232" font-size="10" fill="#c0492a" font-family="ui-monospace, Menlo, monospace">03</text>
+  <text x="570" y="262" text-anchor="middle" font-size="16" fill="#1b1714">Hybrid search</text>
+  <text x="570" y="288" text-anchor="middle" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">vector + full-text</text>
+  <text x="570" y="304" text-anchor="middle" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">fused by RRF</text>
+
+  <!-- container -> models -->
+  <line x1="680" y1="256" x2="736" y2="256" stroke="#c0492a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrR)"/>
+  <text x="708" y="248" text-anchor="middle" font-size="9" fill="#c0492a" font-family="ui-monospace, Menlo, monospace">API</text>
+
+  <!-- ===== Models ===== -->
+  <rect x="740" y="196" width="160" height="120" rx="12" fill="#fffdf9" stroke="#c0492a" stroke-width="1.5"/>
+  <text x="820" y="224" text-anchor="middle" font-size="10" fill="#c0492a" letter-spacing="1.5" font-family="ui-monospace, Menlo, monospace">// EXTERNAL</text>
+  <text x="820" y="250" text-anchor="middle" font-size="14.5" fill="#1b1714">LLM + embeddings</text>
+  <text x="820" y="274" text-anchor="middle" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">Ollama (local)</text>
+  <text x="820" y="290" text-anchor="middle" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">or OpenAI-compatible</text>
+  <text x="820" y="306" text-anchor="middle" font-size="10" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">(cloud)</text>
+
+  <!-- container -> storage (green = storage I/O) -->
+  <line x1="210" y1="362" x2="244" y2="406" stroke="#2f6b4f" stroke-width="1.4" marker-end="url(#arrG)"/>
+  <text x="196" y="388" text-anchor="end" font-size="9.5" fill="#2f6b4f" font-family="ui-monospace, Menlo, monospace">store · search</text>
+  <line x1="540" y1="362" x2="552" y2="406" stroke="#2f6b4f" stroke-width="1.4" marker-end="url(#arrG)"/>
+  <text x="568" y="388" font-size="9.5" fill="#2f6b4f" font-family="ui-monospace, Menlo, monospace">clone · read</text>
+
+  <!-- ===== Storage: Postgres cylinder ===== -->
+  <path d="M96,420 L96,520 A154,14 0 0 0 404,520 L404,420" fill="#fffdf9" stroke="#d8cfbf" stroke-width="1"/>
+  <ellipse cx="250" cy="420" rx="154" ry="14" fill="#fffdf9" stroke="#d8cfbf" stroke-width="1"/>
+  <text x="250" y="456" text-anchor="middle" font-size="14.5" fill="#1b1714">Postgres + pgvector</text>
+  <text x="250" y="478" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">metadata · chunks</text>
+  <text x="250" y="494" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">embeddings (HNSW)</text>
+  <text x="250" y="510" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">chat history</text>
+
+  <!-- ===== Storage: cloned repo cylinder ===== -->
+  <path d="M440,420 L440,520 A110,14 0 0 0 660,520 L660,420" fill="#fffdf9" stroke="#d8cfbf" stroke-width="1"/>
+  <ellipse cx="550" cy="420" rx="110" ry="14" fill="#fffdf9" stroke="#d8cfbf" stroke-width="1"/>
+  <text x="550" y="460" text-anchor="middle" font-size="14.5" fill="#1b1714">Cloned repo</text>
+  <text x="550" y="482" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">bind-mount volume</text>
+  <text x="550" y="500" text-anchor="middle" font-size="9.5" fill="#6f6557" font-family="ui-monospace, Menlo, monospace">grep · read_file</text>
+</svg>
